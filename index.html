@@ -1,746 +1,579 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>クサカマート</title>
-  <meta name="apple-mobile-web-app-capable" content="yes"/>
-  <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
-  <meta name="apple-mobile-web-app-title" content="クサカマート"/>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+<title>クサカマート レジ</title>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="クサカマート"/>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+:root{
+  --navy:#1a5276; --navy2:#154360; --orange:#f39c12; --orange2:#e67e22;
+  --led:#ffb300; --led2:#ffe082; --green:#27ae60; --red:#e74c3c;
+  --paper:#fffdf5; --ink:#222;
+}
+html,body{ height:100%; }
+body{
+  background:#e8ebee; color:var(--ink);
+  font-family:-apple-system,'Helvetica Neue','Hiragino Sans',sans-serif;
+  display:flex; flex-direction:column; align-items:center;
+  min-height:100vh; min-height:100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overflow:hidden; user-select:none; -webkit-user-select:none; touch-action:manipulation;
+}
+button{ font-family:inherit; border:none; cursor:pointer; }
 
-    body {
-      background: #f0f2f5;
-      color: #1a1a1a;
-      font-family: -apple-system, 'Helvetica Neue', sans-serif;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
+/* ===== 看板ヘッダー（店の外観） ===== */
+.header{
+  width:100%; background:var(--navy); padding:10px 16px calc(10px)/0;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 16px; box-shadow:0 2px 6px rgba(0,0,0,.3); position:relative; z-index:30;
+}
+.header-logo{ display:flex; align-items:center; gap:10px; }
+.header-logo-icon{ width:38px; height:38px; background:var(--orange); border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:22px; }
+.header-logo-text{ font-size:19px; font-weight:900; color:#fff; letter-spacing:1px; }
+.header-logo-text span{ color:var(--orange); }
+.header-lane{ font-size:12px; color:rgba(255,255,255,.55); text-align:right; line-height:1.5; }
 
-    .header {
-      width: 100%;
-      background: #1a5276;
-      padding: 0 20px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      height: 52px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
-      position: sticky;
-      top: 0;
-      z-index: 50;
-    }
-    .header-logo { display: flex; align-items: center; gap: 10px; }
-    .header-logo-icon {
-      width: 32px; height: 32px;
-      background: #f39c12;
-      border-radius: 6px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 18px;
-    }
-    .header-logo-text { font-size: 16px; font-weight: 800; color: #fff; letter-spacing: 1px; }
-    .header-logo-text span { color: #f39c12; }
-    .header-time { font-size: 13px; color: rgba(255,255,255,0.7); font-variant-numeric: tabular-nums; }
-    .header-lane { font-size: 12px; color: rgba(255,255,255,0.5); }
+/* ===== メイン（レジ本体） ===== */
+.register{
+  width:100%; max-width:520px; flex:1; display:flex; flex-direction:column;
+  background:#d7dde3; box-shadow:0 4px 18px rgba(0,0,0,.25); overflow:hidden;
+  border-radius:0 0 14px 14px; position:relative;
+}
 
-    .camera-section {
-      width: 100%;
-      max-width: 480px;
-      background: #fff;
-      border-bottom: 3px solid #1a5276;
-    }
-    .camera-header {
-      background: #1a5276;
-      padding: 8px 16px;
-      display: flex; align-items: center; justify-content: space-between;
-    }
-    .camera-header-title { font-size: 12px; color: rgba(255,255,255,0.8); font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
-    .camera-status { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #2ecc71; font-weight: 600; }
-    .status-dot { width: 7px; height: 7px; background: #2ecc71; border-radius: 50%; animation: blink 1.5s ease-in-out infinite; }
-    @keyframes blink { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+/* LED金額表示 */
+.led-panel{
+  background:linear-gradient(180deg,#1d2630,#0f161d);
+  padding:12px 16px 10px; border-bottom:5px solid #0a0f14; position:relative;
+}
+.led-panel::before{ content:''; position:absolute; inset:4px; border:1px solid rgba(255,255,255,.06); border-radius:6px; pointer-events:none; }
+.led-label{ display:flex; justify-content:space-between; align-items:center; margin-bottom:2px; }
+.led-label span{ font-size:10px; letter-spacing:4px; color:#6d8090; font-weight:800; }
+.sound-warn{ font-size:11px; color:var(--orange2); font-weight:800; background:none; padding:2px 6px; letter-spacing:0; border:1px solid rgba(243,156,18,.4); border-radius:6px; }
+.led-screen{
+  background:#050809; border-radius:8px; padding:6px 14px 8px;
+  box-shadow:inset 0 2px 10px rgba(0,0,0,.85), inset 0 0 40px rgba(20,40,60,.35);
+  border:1px solid #050a0e; margin-bottom:6px;
+}
+.led-total{
+  font-family:'Menlo','Consolas',monospace; font-weight:900;
+  font-size:clamp(44px, 17vw, 68px); line-height:1.02; color:var(--led);
+  text-shadow:0 0 18px rgba(255,179,0,.6), 0 0 4px rgba(255,224,130,.9);
+  text-align:right; letter-spacing:3px; font-variant-numeric:tabular-nums;
+}
+.led-sub{ display:flex; justify-content:space-between; align-items:baseline; padding:0 2px; }
+.led-yen{ font-size:15px; color:var(--led2); font-weight:800; letter-spacing:1px; }
+.led-count{ font-size:14px; color:#9fb2c0; font-weight:700; }
 
-    .camera-wrap {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 8/3;
-      background: #000;
-      overflow: hidden;
-    }
-    video { width: 100%; height: 100%; object-fit: cover; display: block; }
-    canvas#diffCanvas { display: none; }
+/* レシート（明細） */
+.receipt-wrap{ flex:1; overflow-y:auto; background:var(--paper); position:relative; }
+.receipt{
+  min-height:100%; padding:16px 14px 20px;
+  background:repeating-linear-gradient(180deg,#fffdf5 0 34px,#fbf8ec 34px 35px);
+  position:relative;
+}
+.receipt::before{ content:'                                                                                                                 '; position:sticky; top:0; display:block; height:8px; margin:-16px -14px 8px;
+  background:linear-gradient(90deg, transparent 0 3px, #e6e0cd 3px 6px, transparent 6px 9px); background-size:9px 8px; }
+.receipt-title{ text-align:center; font-size:12px; color:#8a7a52; letter-spacing:2px; font-weight:800; margin-bottom:10px; }
+.receipt-title::before{ content:'※※'; margin-right:8px; color:#c9bfa8; }
+.receipt-title::after{ content:'※※'; margin-left:8px; color:#c9bfa8; }
+.receipt-row{ display:flex; align-items:baseline; gap:8px; padding:7px 2px; animation:rowIn .25s ease; }
+@keyframes rowIn{ from{ transform:translateX(-8px); opacity:0; } to{ transform:none; opacity:1; } }
+.row-name{ font-size:16px; font-weight:700; }
+.row-dots{ flex:1; border-bottom:2px dotted #c9bfa8; transform:translateY(-4px); }
+.row-price{ font-size:17px; font-weight:800; font-variant-numeric:tabular-nums; }
+.receipt-empty{ text-align:center; padding:44px 10px 30px; color:#b6ad98; font-size:14px; }
+.receipt-empty .big{ font-size:42px; display:block; margin-bottom:8px; }
 
-    .scan-frame { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
-    .scan-box { width: 120px; height: 120px; position: relative; }
-    .scan-box::before, .scan-box::after, .scan-box .corner-bl, .scan-box .corner-br {
-      content: ''; position: absolute; width: 22px; height: 22px; border-color: #f39c12; border-style: solid;
-    }
-    .scan-box::before { top:0; left:0; border-width:3px 0 0 3px; }
-    .scan-box::after  { top:0; right:0; border-width:3px 3px 0 0; }
-    .scan-box .corner-bl { bottom:0; left:0; border-width:0 0 3px 3px; }
-    .scan-box .corner-br { bottom:0; right:0; border-width:0 3px 3px 0; }
-    .scan-line {
-      position: absolute; left:5%; width:90%; height:2px;
-      background: linear-gradient(90deg, transparent, #f39c12, transparent);
-      animation: scanMove 2s ease-in-out infinite;
-    }
-    @keyframes scanMove { 0%,100% { top:10%; opacity:0.4; } 50% { top:90%; opacity:1; } }
+/* スキャン窓（レジのバーコード読み取り口） */
+/* スキャンバー（Dynamic Island の延長として上部に浮かぶ黒いピル型） */
+.scan-slot{
+  position:sticky; top:0; z-index:25;
+  padding:10px 16px 12px;
+  background:linear-gradient(180deg,#1d2630 0%,#141c24 78%,transparent 100%);
+  display:flex; align-items:center; gap:12px; justify-content:center;
+}
+.island{
+  position:relative; display:flex; align-items:center; gap:10px;
+  background:#000; border-radius:999px;
+  padding:6px 18px 6px 6px;
+  box-shadow:0 0 0 2px rgba(0,0,0,.85), 0 4px 14px rgba(0,0,0,.45);
+  transition:box-shadow .2s, transform .15s;
+  max-width:calc(100vw - 32px);
+}
+.island.active{ box-shadow:0 0 0 2px rgba(0,0,0,.85), 0 0 0 4px rgba(243,156,18,.55), 0 4px 18px rgba(0,0,0,.5); }
+.island-trigger{
+  position:relative; flex:0 0 74px; height:46px; background:#0a0d10; border-radius:999px;
+  overflow:hidden; cursor:pointer;
+}
+.scan-cam{ position:absolute; inset:0; }
+.scan-cam video{ width:100%; height:100%; object-fit:cover; display:block; transform:scaleX(-1); }
+.scan-cam .cam-off{
+  position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  color:#8b97a3; font-size:9px; font-weight:700; gap:1px; background:#000;
+}
+.scan-line{ position:absolute; left:8%; width:84%; height:2px; background:linear-gradient(90deg,transparent,var(--orange),transparent); animation:scanMove 1.8s ease-in-out infinite; z-index:2; border-radius:2px; }
+@keyframes scanMove{ 0%,100%{ top:12%; opacity:.4; } 50%{ top:82%; opacity:1; } }
+.island-msg{ min-width:0; padding-right:6px; }
+.island-msg .t{ font-size:12.5px; font-weight:800; color:#f2f5f7; white-space:nowrap; }
+.island-msg .s{ font-size:10px; color:#93a1ad; white-space:nowrap; margin-top:1px; }
 
-    .brightness-bar-wrap {
-      position: absolute; bottom:8px; left:50%; transform: translateX(-50%);
-      width:80px; display:flex; flex-direction:column; align-items:center; gap:3px; pointer-events:none;
-    }
-    .brightness-label { font-size:9px; color:rgba(255,255,255,0.5); letter-spacing:1px; text-transform:uppercase; }
-    .brightness-bar { width:100%; height:3px; background:rgba(255,255,255,0.15); border-radius:2px; overflow:hidden; }
-    .brightness-fill { height:100%; background:#f39c12; border-radius:2px; transition:width 0.1s; width:50%; }
+/* 大ボタン列 */
+.btn-row{ display:flex; gap:10px; padding:10px 14px calc(12px + env(safe-area-inset-bottom)); background:#c3cad1; }
+.bigbtn{
+  flex:1; border-radius:12px; padding:16px 8px 14px; font-size:18px; font-weight:900; color:#fff;
+  box-shadow:0 4px 0 rgba(0,0,0,.28); transition:transform .06s, box-shadow .06s; letter-spacing:1px;
+}
+.bigbtn:active{ transform:translateY(3px); box-shadow:0 1px 0 rgba(0,0,0,.28); }
+.btn-clear{ background:var(--red); }
+.btn-pay{ background:var(--green); flex:2; font-size:20px; }
+.btn-pay:disabled{ background:#9aa5ad; box-shadow:0 4px 0 rgba(0,0,0,.2); }
 
-    .flash { position:absolute; inset:0; background:rgba(243,156,18,0.4); opacity:0; transition:opacity 0.08s; pointer-events:none; }
-    .flash.active { opacity:1; }
+/* ポップ（+¥xxx） */
+.price-pop{
+  position:absolute; left:50%; top:34%; transform:translateX(-50%) scale(.6);
+  font-size:40px; font-weight:900; color:var(--green);
+  text-shadow:0 2px 0 #fff, 0 3px 8px rgba(0,0,0,.2);
+  opacity:0; pointer-events:none; z-index:60; transition:all .18s ease;
+}
+.price-pop.show{ opacity:1; transform:translateX(-50%) scale(1.15); }
+.price-pop.hide{ opacity:0; transform:translateX(-50%) scale(1.3); }
+.flash{ position:absolute; inset:0; background:rgba(243,156,18,.35); opacity:0; pointer-events:none; z-index:55; transition:opacity .1s; }
+.flash.active{ opacity:1; }
 
-    .price-pop {
-      position:absolute; top:20%; left:50%;
-      transform:translateX(-50%) scale(0);
-      background:#1a5276; color:#fff;
-      font-size:22px; font-weight:900;
-      padding:6px 18px; border-radius:6px;
-      white-space:nowrap; pointer-events:none;
-      opacity:0; z-index:10;
-      transition:transform 0.15s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.3);
-    }
-    .price-pop.show { transform:translateX(-50%) scale(1); opacity:1; }
-    .price-pop.hide { transform:translateX(-50%) scale(0.8) translateY(-20px); opacity:0; }
+/* ===== 会計オーバーレイ ===== */
+.overlay{
+  position:fixed; inset:0; z-index:100; background:rgba(20,28,36,.72);
+  display:flex; align-items:center; justify-content:center; padding:18px;
+  opacity:0; pointer-events:none; transition:opacity .2s;
+}
+.overlay.show{ opacity:1; pointer-events:auto; }
+.panel{
+  width:100%; max-width:430px; background:var(--paper); border-radius:18px;
+  overflow:hidden; box-shadow:0 12px 40px rgba(0,0,0,.45);
+  transform:translateY(24px); transition:transform .22s;
+}
+.overlay.show .panel{ transform:none; }
+.panel-head{ background:var(--navy); color:#fff; padding:12px 18px; font-weight:900; font-size:16px; letter-spacing:1px; display:flex; justify-content:space-between; align-items:center; }
+.panel-head .amt{ color:var(--led); font-family:'Menlo',monospace; font-size:22px; }
+.panel-body{ padding:18px; }
+.pay-total{ text-align:center; margin-bottom:16px; }
+.pay-total .yen{ font-size:44px; font-weight:900; color:var(--ink); font-variant-numeric:tabular-nums; }
+.pay-total .items{ font-size:13px; color:#7a8288; }
+.pay-title{ font-size:13px; font-weight:800; color:#5c6a76; margin-bottom:10px; text-align:center; }
+.pay-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.pay-btn{
+  border:2px solid #d5dde3; border-radius:12px; background:#fff; padding:12px 4px;
+  display:flex; flex-direction:column; align-items:center; gap:5px; font-size:12.5px; font-weight:800; color:#33404a;
+}
+.paylogo{
+  max-width:100%; height:26px; object-fit:contain; display:block;
+}
+.pay-btn.selected{ border-color:var(--orange); background:#fff7e8; box-shadow:0 0 0 3px rgba(243,156,18,.25); }
+.panel-actions{ display:flex; gap:10px; padding:14px 18px calc(16px + env(safe-area-inset-bottom)); }
+.ghost{ flex:1; background:#e8edf0; color:#4a5560; border-radius:12px; padding:14px; font-weight:800; font-size:15px; }
+.primary{ flex:2.2; background:var(--green); color:#fff; border-radius:12px; padding:14px; font-weight:900; font-size:16px; box-shadow:0 4px 0 #1e8449; }
+.primary:active{ transform:translateY(2px); box-shadow:0 1px 0 #1e8449; }
 
-    .main-panel { width: 100%; max-width: 480px; flex: 1; display: flex; flex-direction: column; }
+/* 決済待ち */
+.nfc-stage{ text-align:center; padding:26px 16px 30px; }
+.nfc-ring{
+  width:96px; height:96px; margin:0 auto 14px; border-radius:50%;
+  border:4px solid var(--orange); display:flex; align-items:center; justify-content:center;
+  background:#fffdf5; animation:nfcPulse 1.6s ease-in-out infinite;
+}
+@keyframes nfcPulse{ 0%,100%{ transform:scale(1); box-shadow:0 0 0 0 rgba(243,156,18,.4);} 50%{ transform:scale(1.07); box-shadow:0 0 0 14px rgba(243,156,18,0);} }
+.nfc-stage .t1{ font-size:20px; font-weight:900; }
+.nfc-stage .t2{ font-size:13px; color:#7a8288; margin-top:6px; }
 
-    .total-section {
-      background: #fff;
-      padding: 16px 20px;
-      border-bottom: 1px solid #e0e0e0;
-      display: flex; align-items: center; justify-content: space-between;
-    }
-    .total-label-text { font-size: 11px; color: #999; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 2px; }
-    .total-row { display: flex; align-items: baseline; gap: 6px; }
-    .total-yen-sign { font-size: 20px; font-weight: 700; color: #1a5276; }
-    .total-amount {
-      font-size: 44px; font-weight: 900; color: #1a5276;
-      letter-spacing: -2px; font-variant-numeric: tabular-nums;
-      transition: transform 0.15s cubic-bezier(0.34,1.56,0.64,1);
-    }
-    .total-amount.bump { transform: scale(1.12); }
-    .tax-note { font-size: 11px; color: #bbb; margin-top: 2px; }
-    .item-badge { background: #1a5276; color: #fff; border-radius: 8px; padding: 8px 16px; text-align: center; }
-    .item-badge-num { font-size: 26px; font-weight: 900; line-height: 1; }
-    .item-badge-label { font-size: 10px; color: rgba(255,255,255,0.7); margin-top: 2px; }
+/* 完了 */
+.done-stage{ text-align:center; padding:26px 16px calc(20px + env(safe-area-inset-bottom)); }
+.done-mark{
+  width:86px; height:86px; margin:0 auto 14px; border-radius:50%;
+  background:var(--green); color:#fff; font-size:46px; font-weight:900;
+  display:flex; align-items:center; justify-content:center; animation:pop .35s cubic-bezier(.2,1.6,.4,1);
+}
+@keyframes pop{ from{ transform:scale(.3); opacity:0; } to{ transform:scale(1); opacity:1; } }
+.done-amt{ font-size:40px; font-weight:900; font-variant-numeric:tabular-nums; }
+.done-sub{ font-size:14px; color:#7a8288; margin:6px 0 2px; }
+.done-pay{ margin:12px auto 4px; display:flex; align-items:center; justify-content:center; gap:8px; font-size:14px; font-weight:800; color:#33404a; }
+.done-pay .ic{ font-size:24px; }
 
-    .checkout-section {
-      background: #fff;
-      padding: 12px 20px;
-      display: flex; gap: 10px;
-      border-bottom: 1px solid #e0e0e0;
-    }
-    .cancel-btn {
-      flex: 1; background: #f0f0f0; color: #666; border: none;
-      border-radius: 10px; font-size: 15px; font-weight: 700; padding: 14px; cursor: pointer;
-    }
-    .checkout-btn {
-      flex: 2; background: #e74c3c; color: #fff; border: none;
-      border-radius: 10px; font-size: 17px; font-weight: 900; padding: 14px;
-      cursor: pointer; letter-spacing: 1px;
-      box-shadow: 0 4px 16px rgba(231,76,60,0.35);
-      transition: transform 0.1s;
-    }
-    .checkout-btn:active { transform: scale(0.97); }
-
-    .history-section { background: #fff; flex: 1; overflow-y: auto; }
-    .history-header {
-      display: grid; grid-template-columns: 1fr auto auto;
-      padding: 8px 20px;
-      background: #f7f8fa; border-bottom: 1px solid #e8e8e8;
-      font-size: 11px; color: #999; font-weight: 700;
-      letter-spacing: 0.5px; text-transform: uppercase;
-      position: sticky; top: 0;
-    }
-    .history-row {
-      display: grid; grid-template-columns: 1fr auto auto;
-      padding: 12px 20px; border-bottom: 1px solid #f0f0f0;
-      align-items: center;
-      animation: slideIn 0.2s ease;
-    }
-    @keyframes slideIn { from { opacity:0; transform:translateX(-10px); } to { opacity:1; transform:translateX(0); } }
-    .history-row:last-child { border-bottom: none; }
-    .row-name { font-size: 14px; color: #333; font-weight: 500; }
-    .row-num  { font-size: 13px; color: #999; text-align: center; padding: 0 16px; }
-    .row-price { font-size: 15px; font-weight: 700; color: #1a5276; text-align: right; font-variant-numeric: tabular-nums; }
-    .history-empty { padding: 32px 20px; text-align: center; color: #ccc; font-size: 14px; }
-    .history-empty-icon { font-size: 36px; margin-bottom: 8px; }
-
-    .cashless-screen {
-      display: none; position: fixed; inset: 0;
-      background: #f0f2f5;
-      flex-direction: column; align-items: center;
-      z-index: 200; overflow-y: auto;
-    }
-    .cashless-screen.show { display: flex; }
-
-    .cl-header { width: 100%; background: #1a5276; padding: 14px 20px; }
-    .cl-header-title { font-size: 16px; font-weight: 800; color: #fff; letter-spacing: 1px; }
-    .cl-header-sub { font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 2px; }
-
-    .cl-amount-card {
-      width: calc(100% - 40px); max-width: 440px;
-      margin: 20px auto 0; background: #fff;
-      border-radius: 12px; padding: 24px;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.08); border: 1px solid #e0e0e0;
-    }
-    .cl-amount-label { font-size: 12px; color: #999; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
-    .cl-amount-row { display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px; }
-    .cl-yen { font-size: 22px; font-weight: 700; color: #1a5276; }
-    .cl-amount-num { font-size: 52px; font-weight: 900; color: #1a5276; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
-    .cl-amount-items { font-size: 13px; color: #bbb; margin-top: 4px; }
-
-    .cl-touch-card {
-      width: calc(100% - 40px); max-width: 440px;
-      margin: 16px auto 0; background: #fff;
-      border-radius: 12px; padding: 28px 24px;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.08); border: 1px solid #e0e0e0;
-      display: flex; flex-direction: column; align-items: center; gap: 16px;
-    }
-    .nfc-area { width: 120px; height: 120px; position: relative; display: flex; align-items: center; justify-content: center; }
-    .ripple { position: absolute; border-radius: 50%; border: 2px solid rgba(26,82,118,0.3); animation: rippleOut 2.4s ease-out infinite; }
-    .ripple:nth-child(1) { width:50px; height:50px; animation-delay:0s; }
-    .ripple:nth-child(2) { width:75px; height:75px; animation-delay:0.6s; }
-    .ripple:nth-child(3) { width:100px; height:100px; animation-delay:1.2s; }
-    .ripple:nth-child(4) { width:120px; height:120px; animation-delay:1.8s; }
-    @keyframes rippleOut { 0% { opacity:0.7; transform:scale(0.6); } 100% { opacity:0; transform:scale(1); } }
-    .nfc-center {
-      width: 56px; height: 56px; background: #1a5276; border-radius: 50%;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 24px; box-shadow: 0 6px 24px rgba(26,82,118,0.4); z-index: 1;
-    }
-    .nfc-center.pulse { animation: nfcPulse 0.35s ease; }
-    @keyframes nfcPulse { 0% { transform:scale(1); } 50% { transform:scale(1.3); } 100% { transform:scale(1); } }
-    .cl-touch-title { font-size: 17px; font-weight: 800; color: #1a1a1a; text-align: center; }
-    .cl-touch-sub { font-size: 13px; color: #aaa; text-align: center; line-height: 1.7; }
-
-    .cl-pays-card {
-      width: calc(100% - 40px); max-width: 440px;
-      margin: 16px auto 0; background: #fff;
-      border-radius: 12px; padding: 20px;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.08); border: 1px solid #e0e0e0;
-    }
-    .cl-pays-label {
-      font-size: 11px; color: #bbb; font-weight: 700;
-      letter-spacing: 1px; text-transform: uppercase; margin-bottom: 14px;
-      text-align: center;
-    }
-    .cl-pays-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-    }
-    .cl-pays-grid .pay-logo-btn:nth-child(4) { grid-column: 1; }
-    .cl-pays-grid .pay-logo-btn:nth-child(5) { grid-column: 2; }
-
-    .pay-logo-btn {
-      background: #f7f8fa;
-      border: 2px solid #e8e8e8;
-      border-radius: 12px;
-      padding: 12px 8px;
-      display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-      gap: 6px;
-      cursor: pointer;
-      transition: all 0.15s;
-      min-height: 80px;
-    }
-    .pay-logo-btn:active { transform: scale(0.95); }
-    .pay-logo-btn.selected {
-      border-color: #1a5276;
-      background: #eaf2fb;
-      box-shadow: 0 0 0 1px #1a5276;
-    }
-    .pay-logo-btn img { width: 72px; height: 36px; object-fit: contain; }
-    .pay-logo-name { font-size: 10px; color: #999; font-weight: 600; }
-    .pay-logo-btn.selected .pay-logo-name { color: #1a5276; }
-
-    .cl-cancel-btn {
-      width: calc(100% - 40px); max-width: 440px;
-      margin: 16px auto 40px;
-      background: #fff; border: 1px solid #ddd; color: #999;
-      border-radius: 10px; padding: 14px;
-      font-size: 15px; font-weight: 600; cursor: pointer;
-    }
-
-    .cl-success {
-      position: fixed; inset: 0; background: rgba(255,255,255,0.95);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      z-index: 300; opacity: 0; pointer-events: none; transition: opacity 0.3s; gap: 16px;
-    }
-    .cl-success.show { opacity:1; pointer-events:all; }
-    .success-circle {
-      width: 110px; height: 110px; background: #27ae60; border-radius: 50%;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 48px; color: #fff;
-      box-shadow: 0 12px 40px rgba(39,174,96,0.4);
-      animation: successPop 0.4s cubic-bezier(0.34,1.56,0.64,1);
-    }
-    @keyframes successPop { from { transform:scale(0); } to { transform:scale(1); } }
-    .success-title { font-size: 26px; font-weight: 900; color: #1a1a1a; }
-    .success-amount { font-size: 44px; font-weight: 900; color: #27ae60; font-variant-numeric: tabular-nums; }
-    .success-sub { font-size: 14px; color: #aaa; }
-    .success-pay-logo { height: 36px; object-fit: contain; }
-    .success-receipt { background: #f7f8fa; border: 1px solid #e8e8e8; border-radius: 10px; padding: 12px 24px; font-size: 13px; color: #aaa; }
-    .success-back-btn {
-      margin-top: 8px; background: #1a5276; color: #fff; border: none;
-      border-radius: 12px; padding: 16px 48px;
-      font-size: 17px; font-weight: 800; cursor: pointer; letter-spacing: 1px;
-      box-shadow: 0 6px 20px rgba(26,82,118,0.3);
-    }
-
-    .cam-msg {
-      position:absolute; inset:0;
-      display:flex; flex-direction:column; align-items:center; justify-content:center;
-      background:#111; color:#aaa; font-size:14px; gap:12px;
-    }
-    .cam-msg-icon { font-size:40px; }
-    .cam-start-btn {
-      background:#f39c12; color:#fff; border:none;
-      border-radius:8px; padding:12px 28px;
-      font-size:15px; font-weight:800; cursor:pointer; margin-top:8px;
-    }
-  </style>
+/* ===== スタート画面（音とカメラの許可） ===== */
+#startOverlay{ background:linear-gradient(180deg,var(--navy),var(--navy2)); z-index:200; }
+.start-panel{ max-width:400px; text-align:center; }
+.start-body{ padding:26px 22px calc(24px + env(safe-area-inset-bottom)); }
+.start-body .logo{ font-size:30px; font-weight:900; color:var(--navy); letter-spacing:1px; margin:8px 0 2px; }
+.start-body .logo span{ color:var(--orange); }
+.start-body .sub{ font-size:13px; color:#7a8288; margin-bottom:18px; }
+.snd-check{
+  display:flex; align-items:center; gap:10px; background:#fff; border:2px solid #e3e8ec;
+  border-radius:12px; padding:12px 14px; text-align:left; margin-bottom:14px;
+}
+.snd-check svg{ flex:0 0 26px; }
+.snd-check .t{ font-size:12.5px; font-weight:700; color:#3a4650; line-height:1.5; }
+.mute-tip{ font-size:12px; color:#8a6d08; background:#fdf6dd; border:1px solid #efe3b0; border-radius:10px; padding:10px 12px; text-align:left; line-height:1.7; margin-bottom:16px; }
+.start-btn{
+  width:100%; background:var(--orange); color:#fff; font-size:20px; font-weight:900;
+  border-radius:14px; padding:18px; box-shadow:0 5px 0 var(--orange2); letter-spacing:2px;
+}
+.start-btn:active{ transform:translateY(3px); box-shadow:0 2px 0 var(--orange2); }
+.start-note{ font-size:11px; color:#98a2ab; margin-top:12px; line-height:1.6; }
+/* ===== 小型iPhone（SE 第2/3世代 375px 以下） ===== */
+@media(max-width:380px){
+  .island{ gap:7px; padding:5px 12px 5px 5px; }
+  .island-trigger{ flex:0 0 58px; height:38px; }
+  .island-msg .t{ font-size:11px; }
+  .island-msg .s{ font-size:9px; }
+  .led-total{ font-size:clamp(40px, 16vw, 54px); }
+  .bigbtn{ font-size:16px; padding:14px 6px 12px; }
+  .btn-pay{ font-size:17px; }
+  .pay-grid{ gap:8px; }
+  .paylogo{ height:20px; }
+}
+/* ===== 横向き・タブレット ===== */
+@media(min-width:700px){
+  .register{ max-width:560px; }
+  .led-total{ font-size:76px; }
+}
+</style>
 </head>
 <body>
 
-<div class="header" style="max-width:480px; width:100%;">
-  <div class="header-logo">
-    <div class="header-logo-icon">🛒</div>
-    <div>
-      <div class="header-logo-text">KUSAKA <span>MART</span></div>
-      <div class="header-lane">レーン 3</div>
+<!-- スタート（ここで音のテスト → サイレント検知の代わり） -->
+<div class="overlay show" id="startOverlay">
+  <div class="panel start-panel">
+    <div class="start-body">
+      <svg viewBox="0 0 24 24" width="52" height="52" fill="none" style="margin:0 auto;"><path d="M3 4h2l2.4 11.2a1.6 1.6 0 0 0 1.6 1.3h7.6a1.6 1.6 0 0 0 1.6-1.3L20 8H6" stroke="#1a5276" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="20" r="1.4" fill="#1a5276"/><circle cx="17" cy="20" r="1.4" fill="#1a5276"/></svg>
+      <div class="logo">クサカマート <span>レジ</span></div>
+      <div class="sub">KUSAKA MART レーン 3</div>
+      <div class="snd-check">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#f39c12"/><path d="M16.5 8.5a5 5 0 0 1 0 7" stroke="#f39c12" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <div class="t">スタートを押すと「ピッ」と鳴ります。<br>音が聞こえたらそのままレジが使えます。</div>
+      </div>
+      <div class="mute-tip">
+        <strong>音が出ないときは</strong><br>
+        iPhoneの左側の小さなスイッチを確認してください。スイッチの裏に<b>オレンジ色</b>が見えていたらサイレントモードです。スイッチを前に倒す（オレンジを隠す）と音が出ます。<br>
+        <span style="color:#a08a2e;">※スマホのサイレントスイッチは、Webページからは強制的に解除できません。</span>
+      </div>
+      <button class="start-btn" id="startBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" style="vertical-align:-3px;margin-right:6px;"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#fff"/><path d="M16.5 8.5a5 5 0 0 1 0 7" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>レジをはじめる</button>
+      <div class="start-note">押したあとに「ピッ」が鳴らない場合は、一度「もどる」してスイッチを確認してください。<br>カメラはスキャン開始のときに許可を求めます。</div>
     </div>
   </div>
-  <div class="header-time" id="headerTime">00:00</div>
 </div>
 
-<div class="camera-section">
-  <div class="camera-header">
-    <div class="camera-header-title">スキャンエリア</div>
-    <div class="camera-status">
-      <div class="status-dot"></div>
-      <span id="camStatusText">起動中...</span>
-    </div>
+<div class="header">
+  <div class="header-logo">
+    <div class="header-logo-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M3 4h2l2.4 11.2a1.6 1.6 0 0 0 1.6 1.3h7.6a1.6 1.6 0 0 0 1.6-1.3L20 8H6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="20" r="1.4" fill="#fff"/><circle cx="17" cy="20" r="1.4" fill="#fff"/></svg></div>
+    <div class="header-logo-text">クサカ<span>マート</span></div>
   </div>
-  <div class="camera-wrap" id="cameraWrap">
-    <video id="video" autoplay playsinline muted></video>
-    <canvas id="diffCanvas"></canvas>
-    <div class="scan-frame">
-      <div class="scan-box">
-        <div class="corner-bl"></div>
-        <div class="corner-br"></div>
+  <div class="header-lane">レーン 3<br><span id="headerTime">00:00</span></div>
+</div>
+
+<!-- Dynamic Island 型スキャンバー -->
+<div class="scan-slot">
+  <div class="island" id="island">
+    <div class="island-trigger" id="islandTrigger">
+      <div class="scan-cam">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="diffCanvas" style="display:none;"></canvas>
+        <div class="cam-off" id="camMsg"><svg viewBox="0 0 24 24" width="16" height="16" fill="none"><rect x="3" y="7" width="14" height="11" rx="2" stroke="#93a1ad" stroke-width="1.8"/><path d="M17 10.5 21 8v9l-4-2.5" stroke="#93a1ad" stroke-width="1.8" stroke-linejoin="round"/></svg>スキャン開始</div>
         <div class="scan-line"></div>
       </div>
     </div>
-    <div class="brightness-bar-wrap">
-      <div class="brightness-label">SENSOR</div>
-      <div class="brightness-bar"><div class="brightness-fill" id="brightnessFill"></div></div>
-    </div>
-    <div class="flash" id="flash"></div>
-    <div class="price-pop" id="pricePop"></div>
-    <div class="cam-msg" id="camMsg">
-      <div class="cam-msg-icon">📷</div>
-      <div>カメラを起動してください</div>
-      <button class="cam-start-btn" onclick="startCamera()">スキャン開始</button>
+    <div class="island-msg">
+      <div class="t" id="camStatusText">スキャン待機中</div>
+      <div class="s" id="camSub">上のカメラにかざしてね</div>
     </div>
   </div>
 </div>
 
-<div class="main-panel">
-  <div class="total-section">
-    <div>
-      <div class="total-label-text">お支払い合計</div>
-      <div class="total-row">
-        <div class="total-yen-sign">¥</div>
-        <div class="total-amount" id="totalAmount">0</div>
+<div class="register">
+  <div class="led-panel">
+    <div class="led-label"><span> お支払い合計 </span><button class="sound-warn" id="soundTest"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" style="vertical-align:-2px;"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> 音のテスト</button></div>
+    <div class="led-screen">
+      <div class="led-total" id="totalAmount">0</div>
+      <div class="led-sub"><span class="led-yen">¥（税込）</span><span class="led-count" id="itemCount">0 点</span></div>
+    </div>
+  </div>
+
+  <div class="btn-row"><div class="btn-row">
+    <button class="bigbtn btn-clear" id="clearBtn">クリア</button>
+    <button class="bigbtn btn-pay" id="payBtn" disabled>お会計へ</button>
+  </div>
+
+  <div class="price-pop" id="pricePop"></div>
+  <div class="flash" id="flash"></div>
+</div>
+
+<!-- 会計（決済方法選択） -->
+<div class="overlay" id="cashlessScreen">
+  <div class="panel">
+    <div class="panel-head">おかいけい<span class="amt">¥<span id="clAmount">0</span></span></div>
+    <div class="panel-body">
+      <div class="pay-total">
+        <div class="yen">¥<span id="clAmount2">0</span></div>
+        <div class="items" id="clItems">0点のおかいもの・税込</div>
       </div>
-      <div class="tax-note">（税込）</div>
+      <div class="pay-title">どので払う？えらんでね（えらばないとランダム）</div>
+      <div class="pay-grid" id="payGrid"></div>
     </div>
-    <div class="item-badge">
-      <div class="item-badge-num" id="itemCount">0</div>
-      <div class="item-badge-label">点</div>
+    <div class="panel-actions">
+      <button class="ghost" id="backBtn">← スキャンにもどる</button>
+      <button class="primary" id="payGoBtn">カードをかざす</button>
     </div>
   </div>
+</div>
 
-  <div class="checkout-section">
-    <button class="cancel-btn" onclick="handleCancel()">クリア</button>
-    <button class="checkout-btn" onclick="handleCheckout()">💳 お会計へ進む</button>
-  </div>
-
-  <div class="history-section">
-    <div class="history-header">
-      <span>商品</span><span>数量</span><span>金額</span>
-    </div>
-    <div id="historyRows">
-      <div class="history-empty">
-        <div class="history-empty-icon">🛍</div>
-        <div>商品をかざしてください</div>
+<!-- 決済待ち -->
+<div class="overlay" id="nfcScreen">
+  <div class="panel">
+    <div class="panel-head">お支払い<span class="amt">¥<span id="nfcAmount">0</span></span></div>
+    <div class="nfc-stage">
+      <div class="nfc-ring"><svg viewBox="0 0 24 24" width="46" height="46" fill="none"><rect x="5" y="3" width="14" height="18" rx="2.4" stroke="#b8860b" stroke-width="1.8"/><path d="M9 7.5a6 6 0 0 1 0 9M12 5.5a9 9 0 0 1 0 13" stroke="#b8860b" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+      <div class="t1">ここにかざしてください</div>
+      <div class="t2">ICカード・スマホのおさいふ<br>上のかざして ところへ そっとのせる</div>
+      <div class="panel-actions" style="padding:22px 0 0;">
+        <button class="ghost" id="nfcBackBtn">← もどる</button>
       </div>
     </div>
   </div>
 </div>
 
-<!-- キャッシュレス画面 -->
-<div class="cashless-screen" id="cashlessScreen">
-  <div class="cl-touch-card" style="margin-top:20px;">
-    <div class="nfc-area">
-      <div class="ripple"></div><div class="ripple"></div>
-      <div class="ripple"></div><div class="ripple"></div>
-      <div class="nfc-center" id="nfcIcon">📲</div>
-    </div>
-    <div class="cl-touch-title">ここにかざしてください</div>
-    <div class="cl-touch-sub">ICカード・QRコード・スマホ決済<br>すべてご利用いただけます</div>
-  </div>
-
-  <div class="cl-pays-card">
-    <div class="cl-pays-label">決済方法を選ぶ（省略可・ランダム）</div>
-    <div class="cl-pays-grid">
-      <div class="pay-logo-btn" onclick="handleSelectPay(this,'paypay')">
-        <img src="paypay.png" alt="PayPay"/><div class="pay-logo-name">PayPay</div>
-      </div>
-      <div class="pay-logo-btn" onclick="handleSelectPay(this,'quickpay')">
-        <img src="quickpay.png" alt="QUICPay"/><div class="pay-logo-name">QUICPay</div>
-      </div>
-      <div class="pay-logo-btn" onclick="handleSelectPay(this,'id')">
-        <img src="id.png" alt="iD"/><div class="pay-logo-name">iD</div>
-      </div>
-      <div class="pay-logo-btn" onclick="handleSelectPay(this,'waon')">
-        <img src="waon.png" alt="WAON"/><div class="pay-logo-name">WAON</div>
-      </div>
-      <div class="pay-logo-btn" onclick="handleSelectPay(this,'applepay')">
-        <img src="applepay.png" alt="Apple Pay"/><div class="pay-logo-name">Apple Pay</div>
+<!-- 完了 -->
+<div class="overlay" id="clSuccess">
+  <div class="panel">
+    <div class="done-stage">
+      <div class="done-mark">✓</div>
+      <div style="font-size:18px;font-weight:900;">おかいけい できました！</div>
+      <div class="done-amt" id="successAmount">¥0</div>
+      <div class="done-sub" id="successSub">0点のおかいもの</div>
+      <div class="done-pay"><img class="paylogo" id="successPayIc" src="id.png" alt="お支払い" style="height:22px;"><span id="successPayName">で おしはらい</span></div>
+      <div style="font-size:12px;color:#a5adb3;margin-top:6px;">レシートはご不要ですか？ ありがとうございました。</div>
+      <div class="panel-actions">
+        <button class="primary" id="resetBtn">最初にもどる</button>
       </div>
     </div>
   </div>
-
-  <div class="cl-amount-card">
-    <div class="cl-amount-label">お支払い金額</div>
-    <div class="cl-amount-row">
-      <div class="cl-yen">¥</div>
-      <div class="cl-amount-num" id="clAmount">0</div>
-    </div>
-    <div class="cl-amount-items" id="clItems">0点のおかいもの・税込</div>
-  </div>
-
-  <button class="cl-cancel-btn" onclick="handleCancelCheckout()">← スキャン画面にもどる</button>
-</div>
-
-<!-- 決済完了 -->
-<div class="cl-success" id="clSuccess">
-  <div class="success-circle">✓</div>
-  <div class="success-title">決済が完了しました</div>
-  <div class="success-amount" id="successAmount">¥0</div>
-  <div class="success-sub" id="successSub">0点のおかいもの</div>
-  <img class="success-pay-logo" id="successPayLogo" src="" alt=""/>
-  <div class="success-receipt">🧾 領収書は不要です</div>
-  <button class="success-back-btn" onclick="handleReset()">🛒 最初にもどる</button>
 </div>
 
 <script>
-  const PRICES     = [50, 100, 100, 100, 150, 200, 200, 300, 500, 1000];
-  const ITEM_NAMES = ['食料品', '惣菜', '加工食品', '生鮮食品'];
-  const PAY_TYPES  = ['paypay', 'quickpay', 'id', 'waon', 'applepay'];
-  const PAY_INFO   = {
-    paypay:   { label: 'PayPay',    logo: 'paypay.png',   mp3: 'paypay.mp3'   },
-    quickpay: { label: 'QUICPay',   logo: 'quickpay.png', mp3: 'quicpay.mp3'  },
-    id:       { label: 'iD',        logo: 'id.png',       mp3: 'id.mp3'       },
-    waon:     { label: 'WAON',      logo: 'waon.png',     mp3: 'waon.mp3'     },
-    applepay: { label: 'Apple Pay', logo: 'applepay.png', mp3: 'applepay.mp3' },
+/* ===== 商品マスタ ===== */
+const PRICES = [50, 100, 100, 100, 150, 200, 200, 300, 500, 1000];
+const ITEM_NAMES = ['食料品','惣菜','加工食品','生鮮食品','おやつ','おもちかえり'];
+const PAY_TYPES = ['paypay','quickpay','id','waon','applepay'];
+const PAY_INFO = {
+  paypay:   { label:'PayPay',    logo:'paypay.png',   mp3:'paypay.mp3' },
+  quickpay: { label:'QUICPay',  logo:'quickpay.png', mp3:'quicpay.mp3' },
+  id:       { label:'iD',        logo:'id.png',       mp3:'id.mp3' },
+  waon:     { label:'WAON',     logo:'waon.png',     mp3:'waon.mp3' },
+  applepay: { label:'Apple Pay', logo:'applepay.png', mp3:'applepay.mp3' },
+};
+
+/* ===== 決済音は実物のmp3音源を使う（サーバー上にあり） ===== */
+const MP3_SOUNDS = {};
+PAY_TYPES.forEach(key => { MP3_SOUNDS[key] = new Audio(PAY_INFO[key].mp3); });
+function playMp3(key){
+  ctxNow();
+  const a = MP3_SOUNDS[key];
+  if(a){ a.currentTime = 0; _ctx.resume().then(()=> a.play().catch(e=>console.warn('mp3再生失敗:', e))); }
+}
+let _ctx = null;
+function ctxNow(){
+  if(!_ctx) _ctx = new (window.AudioContext || window.webkitAudioContext)();
+  if(_ctx.state === 'suspended') _ctx.resume();
+  return _ctx;
+}
+function tone(freq, t0, dur, vol, type){
+  const c = ctxNow();
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type || 'sine'; o.frequency.value = freq;
+  o.connect(g); g.connect(c.destination);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+/* レジのピッ */
+function beepScan(){
+  const c = ctxNow(), t = c.currentTime;
+  tone(2400, t, 0.09, 0.4, 'square');
+  tone(3200, t + 0.02, 0.07, 0.2, 'sine');
+}
+/* 完了のファンファーレ */
+function beepDone(){
+  const c = ctxNow(), t = c.currentTime;
+  [[523,0],[659,0.12],[784,0.24],[1046,0.38]].forEach(([f,d])=> tone(f, t+d, 0.22, 0.32, 'triangle'));
+}
+function unlockAudio(){
+  const c = ctxNow();
+  const t = c.currentTime;
+  tone(1800, t, 0.08, 0.35, 'square');
+}
+
+/* ===== 状態 ===== */
+let total = 0, itemCount = 0, historyArr = [];
+let cooldown = false, isDark = false, mode = 'scan', selectedPay = null, started = false;
+
+const $ = id => document.getElementById(id);
+function updateClock(){
+  const n = new Date();
+  $('headerTime').textContent = String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0');
+}
+updateClock(); setInterval(updateClock, 10000);
+
+/* 決済ボタン生成 */
+$('payGrid').innerHTML = PAY_TYPES.map(k =>
+  `<button class="pay-btn" data-pay="${k}"><img class="paylogo" src="${PAY_INFO[k].logo}" alt="${PAY_INFO[k].label}"></button>`).join('');
+$('payGrid').querySelectorAll('.pay-btn').forEach(b=>{
+  b.onclick = ()=>{
+    const k = b.dataset.pay;
+    if(selectedPay === k){ selectedPay = null; b.classList.remove('selected'); }
+    else{ selectedPay = k; $('payGrid').querySelectorAll('.pay-btn').forEach(x=>x.classList.remove('selected')); b.classList.add('selected'); }
+    ctxNow();
   };
+});
 
-  // ─── AudioContext 管理 ───────────────────────────────
-  // グローバルに1つだけ保持し、suspendedなら必ずresumeする
-  let _audioCtx = null;
+/* スタート */
+$('startBtn').onclick = ()=>{
+  unlockAudio();
+  started = true;
+  $('startOverlay').classList.remove('show');
+};
+$('soundTest').onclick = ()=>{ unlockAudio(); };
 
-  function getAudioCtx() {
-    if (!_audioCtx) {
-      _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+/* カメラ */
+async function startCamera(){
+  ctxNow();
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video:{ facingMode:'user', width:320, height:240 }
+    });
+    const v = $('video');
+    v.srcObject = stream;
+    $('camMsg').style.display = 'none';
+    $('camStatusText').textContent = 'スキャン中';
+    $('camSub').textContent = '上のカメラにかざしてね';
+    v.addEventListener('play', startDetection);
+  }catch(e){
+    alert('カメラの許可をしてください\n（設定 → Safari → カメラ）');
+  }
+}
+$('islandTrigger').addEventListener('click', startCamera);
+
+/* 明るさ検知 */
+function startDetection(){
+  const video = $('video'), canvas = $('diffCanvas');
+  const c2 = canvas.getContext('2d', { willReadFrequently:true });
+  canvas.width = 80; canvas.height = 60;
+  const DARK = 40, BRIGHT = 70;
+  (function detect(){
+    if(video.paused || video.ended){ requestAnimationFrame(detect); return; }
+    c2.drawImage(video, 0, 0, 80, 60);
+    const d = c2.getImageData(0,0,80,60).data;
+    let sum = 0;
+    for(let i=0;i<d.length;i+=4) sum += d[i]*0.299 + d[i+1]*0.587 + d[i+2]*0.114;
+    const b = sum / (d.length/4);
+    if(!isDark && b < DARK && !cooldown && started){
+      isDark = true;
+      if(mode === 'scan') onScanned();
+      else if(mode === 'cashless') onCashlessPay();
     }
-    if (_audioCtx.state === 'suspended') {
-      _audioCtx.resume();   // 非同期だが即発行するだけでOK
-    }
-    return _audioCtx;
-  }
+    if(isDark && b > BRIGHT) isDark = false;
+    requestAnimationFrame(detect);
+  })();
+}
 
-  // mp3 を事前ロード
-  const MP3_SOUNDS = {};
-  Object.keys(PAY_INFO).forEach(key => {
-    MP3_SOUNDS[key] = new Audio(PAY_INFO[key].mp3);
-  });
+/* スキャン */
+function onScanned(){
+  cooldown = true;
+  beepScan();
+  const isl = $('island');
+  isl.classList.add('active');
+  setTimeout(()=> isl.classList.remove('active'), 700);
+  const price = PRICES[Math.floor(Math.random()*PRICES.length)];
+  const name  = ITEM_NAMES[Math.floor(Math.random()*ITEM_NAMES.length)];
+  total += price; itemCount++;
+  historyArr.push({name, price});
+  $('totalAmount').textContent = total.toLocaleString();
+  $('itemCount').textContent = itemCount + ' 点';
+  $('payBtn').disabled = itemCount === 0;
+  const pop = $('pricePop');
+  pop.textContent = '+¥' + price.toLocaleString();
+  pop.className = 'price-pop show';
+  setTimeout(()=> pop.className = 'price-pop hide', 700);
+  setTimeout(()=> pop.className = 'price-pop', 1000);
+  const f = $('flash'); f.classList.add('active');
+  setTimeout(()=> f.classList.remove('active'), 140);
+  if(historyArr.length === 1) $('historyRows').innerHTML = '';
+  const row = document.createElement('div');
+  row.className = 'receipt-row';
+  row.innerHTML = `<div class="row-name">${name}</div><div class="row-dots"></div><div class="row-price">¥${price.toLocaleString()}</div>`;
+  $('historyRows').prepend(row);
+  setTimeout(()=> cooldown = false, 1500);
+}
 
-  // ─── 状態変数 ────────────────────────────────────────
-  let total       = 0;
-  let itemCount   = 0;
-  let historyArr  = [];
-  let cooldown    = false;
-  let isDark      = false;
-  let mode        = 'scan';
-  let selectedPay = null;
+/* 会計へ */
+$('payBtn').onclick = ()=>{
+  ctxNow();
+  if(itemCount === 0) return;
+  $('clAmount').textContent = total.toLocaleString();
+  $('clAmount2').textContent = total.toLocaleString();
+  $('clItems').textContent = itemCount + '点のおかいもの・税込';
+  $('cashlessScreen').classList.add('show');
+  mode = 'cashless'; isDark = false; cooldown = false;
+};
+$('backBtn').onclick = ()=>{
+  $('cashlessScreen').classList.remove('show');
+  mode = 'scan'; isDark = false; cooldown = false;
+};
+$('payGoBtn').onclick = ()=>{
+  ctxNow();
+  $('cashlessScreen').classList.remove('show');
+  $('nfcAmount').textContent = total.toLocaleString();
+  $('nfcScreen').classList.add('show');
+};
+$('nfcBackBtn').onclick = ()=>{
+  $('nfcScreen').classList.remove('show');
+  $('cashlessScreen').classList.add('show');
+  mode = 'cashless'; isDark = false; cooldown = false;
+};
 
-  // ─── 時計 ────────────────────────────────────────────
-  function updateClock() {
-    const now = new Date();
-    const h = String(now.getHours()).padStart(2,'0');
-    const m = String(now.getMinutes()).padStart(2,'0');
-    document.getElementById('headerTime').textContent = h + ':' + m;
-  }
-  updateClock();
-  setInterval(updateClock, 10000);
+/* 決済 */
+function onCashlessPay(){
+  if(mode !== 'cashless') return;
+  cooldown = true;
+  const type = selectedPay || PAY_TYPES[Math.floor(Math.random()*PAY_TYPES.length)];
+  playMp3(type);
+  setTimeout(()=>{
+    mode = 'done';
+    $('nfcScreen').classList.remove('show');
+    $('successAmount').textContent = '¥' + total.toLocaleString();
+    $('successSub').textContent = itemCount + '点のおかいもの';
+    $('successPayIc').src = PAY_INFO[type].logo; $('successPayIc').alt = PAY_INFO[type].label;
+    $('successPayName').textContent = PAY_INFO[type].label + ' で おしはらい';
+    $('clSuccess').classList.add('show');
+    beepDone();
+  }, 900);
+}
 
-  // ─── タップハンドラー（全てgetAudioCtxを頭で呼ぶ） ───
-
-  // スキャン開始ボタン
-  function startCamera() {
-    getAudioCtx(); // ← resume保険
-    _startCamera();
-  }
-
-  // クリアボタン
-  function handleCancel() {
-    getAudioCtx();
-    resetAll();
-  }
-
-  // お会計ボタン
-  function handleCheckout() {
-    getAudioCtx();
-    goCheckout();
-  }
-
-  // 決済方法選択
-  function handleSelectPay(el, type) {
-    getAudioCtx();
-    selectPay(el, type);
-  }
-
-  // スキャン画面にもどる
-  function handleCancelCheckout() {
-    getAudioCtx();
-    cancelCheckout();
-  }
-
-  // 最初にもどる
-  function handleReset() {
-    getAudioCtx();
-    resetAll();
-  }
-
-  // ─── 内部ロジック ─────────────────────────────────────
-
-  function selectPay(el, type) {
-    if (selectedPay === type) {
-      selectedPay = null;
-      document.querySelectorAll('.pay-logo-btn').forEach(c => c.classList.remove('selected'));
-    } else {
-      selectedPay = type;
-      document.querySelectorAll('.pay-logo-btn').forEach(c => c.classList.remove('selected'));
-      el.classList.add('selected');
-    }
-  }
-
-  // スキャン音（ピッ）
-  function beepScan() {
-    const ctx = getAudioCtx(); // ← 共有ctxを使う
-    const osc  = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(2800, ctx.currentTime);
-    gain.gain.setValueAtTime(0,   ctx.currentTime);
-    gain.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 0.005);
-    gain.gain.setValueAtTime(0.5, ctx.currentTime + 0.04);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
-    osc.start(ctx.currentTime);
-    osc.stop(ctx.currentTime + 0.1);
-  }
-
-  // キャッシュレス決済音（mp3）
-  function beepCashless() {
-    getAudioCtx(); // ← resume保険（mp3再生前にも必ず呼ぶ）
-    const type  = selectedPay || PAY_TYPES[Math.floor(Math.random() * PAY_TYPES.length)];
-    const audio = MP3_SOUNDS[type];
-    if (audio) {
-      audio.currentTime = 0;
-      // resume完了を待ってからplay
-      _audioCtx.resume().then(() => {
-        audio.play().catch(e => console.warn('mp3再生失敗:', e));
-      });
-    }
-    return type;
-  }
-
-  // カメラ起動（実体）
-  async function _startCamera() {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: 320, height: 240 }
-      });
-      const video = document.getElementById('video');
-      video.srcObject = stream;
-      document.getElementById('camMsg').style.display = 'none';
-      document.getElementById('camStatusText').textContent = 'スキャン待機中';
-      video.addEventListener('play', startDetection);
-    } catch(e) {
-      alert('カメラの許可をしてください');
-    }
-  }
-
-  // 明るさ検知
-  function startDetection() {
-    const video  = document.getElementById('video');
-    const canvas = document.getElementById('diffCanvas');
-    const ctx    = canvas.getContext('2d');
-    canvas.width = 80; canvas.height = 60;
-
-    const DARK_THRESHOLD   = 40;
-    const BRIGHT_THRESHOLD = 70;
-
-    function detect() {
-      if (video.paused || video.ended) { requestAnimationFrame(detect); return; }
-      ctx.drawImage(video, 0, 0, 80, 60);
-      const data = ctx.getImageData(0, 0, 80, 60).data;
-
-      let sum = 0;
-      for (let i = 0; i < data.length; i += 4) {
-        sum += data[i] * 0.299 + data[i+1] * 0.587 + data[i+2] * 0.114;
-      }
-      const brightness = sum / (data.length / 4);
-      const pct  = Math.min(100, (brightness / 255) * 100);
-      const fill = document.getElementById('brightnessFill');
-      if (fill) fill.style.width = pct + '%';
-
-      if (!isDark && brightness < DARK_THRESHOLD && !cooldown) {
-        isDark = true;
-        if      (mode === 'scan')     onScanned();
-        else if (mode === 'cashless') onCashlessPay();
-      }
-      if (isDark && brightness > BRIGHT_THRESHOLD) isDark = false;
-
-      requestAnimationFrame(detect);
-    }
-    detect();
-  }
-
-  // スキャン処理
-  function onScanned() {
-    cooldown = true;
-    beepScan();
-
-    const price = PRICES[Math.floor(Math.random() * PRICES.length)];
-    const name  = ITEM_NAMES[Math.floor(Math.random() * ITEM_NAMES.length)];
-    total += price;
-    itemCount++;
-    historyArr.push({ name, price });
-
-    updateTotal();
-    showPricePop(price);
-    showFlash();
-    addHistoryRow(name, price);
-
-    setTimeout(() => { cooldown = false; }, 1500);
-  }
-
-  // キャッシュレス決済処理
-  function onCashlessPay() {
-    cooldown = true;
-    const nfc = document.getElementById('nfcIcon');
-    nfc.classList.add('pulse');
-    setTimeout(() => nfc.classList.remove('pulse'), 400);
-
-    const usedType = beepCashless();
-    const info     = PAY_INFO[usedType];
-
-    setTimeout(() => {
-      document.getElementById('successAmount').textContent = '¥' + total.toLocaleString();
-      document.getElementById('successSub').textContent    = itemCount + '点のおかいもの';
-      const logoEl = document.getElementById('successPayLogo');
-      logoEl.src = info.logo;
-      logoEl.alt = info.label;
-      document.getElementById('clSuccess').classList.add('show');
-    }, 900);
-  }
-
-  function goCheckout() {
-    if (itemCount === 0) return;
-    document.getElementById('clAmount').textContent = total.toLocaleString();
-    document.getElementById('clItems').textContent  = itemCount + '点のおかいもの・税込';
-    document.getElementById('cashlessScreen').classList.add('show');
-    mode = 'cashless';
-    isDark = false;
-    cooldown = false;
-  }
-
-  function cancelCheckout() {
-    selectedPay = null;
-    document.querySelectorAll('.pay-logo-btn').forEach(c => c.classList.remove('selected'));
-    document.getElementById('cashlessScreen').classList.remove('show');
-    mode = 'scan';
-    isDark = false;
-    cooldown = false;
-  }
-
-  function resetAll() {
-    total = 0; itemCount = 0; historyArr = [];
-    selectedPay = null;
-    document.querySelectorAll('.pay-logo-btn').forEach(c => c.classList.remove('selected'));
-    document.getElementById('totalAmount').textContent = '0';
-    document.getElementById('itemCount').textContent   = '0';
-    document.getElementById('historyRows').innerHTML   =
-      '<div class="history-empty"><div class="history-empty-icon">🛍</div><div>商品をかざしてください</div></div>';
-    document.getElementById('cashlessScreen').classList.remove('show');
-    document.getElementById('clSuccess').classList.remove('show');
-    mode = 'scan'; isDark = false; cooldown = false;
-  }
-
-  function updateTotal() {
-    const el = document.getElementById('totalAmount');
-    el.textContent = total.toLocaleString();
-    el.classList.remove('bump');
-    void el.offsetWidth;
-    el.classList.add('bump');
-    setTimeout(() => el.classList.remove('bump'), 200);
-    document.getElementById('itemCount').textContent = itemCount;
-  }
-
-  function showPricePop(price) {
-    const pop = document.getElementById('pricePop');
-    pop.textContent = '+¥' + price.toLocaleString();
-    pop.className = 'price-pop show';
-    setTimeout(() => { pop.className = 'price-pop hide'; }, 800);
-    setTimeout(() => { pop.className = 'price-pop'; }, 1100);
-  }
-
-  function showFlash() {
-    const flash = document.getElementById('flash');
-    flash.classList.add('active');
-    setTimeout(() => flash.classList.remove('active'), 150);
-  }
-
-  function addHistoryRow(name, price) {
-    const wrap = document.getElementById('historyRows');
-    if (historyArr.length === 1) wrap.innerHTML = '';
-    const row = document.createElement('div');
-    row.className = 'history-row';
-    row.innerHTML = `
-      <div class="row-name">${name}</div>
-      <div class="row-num">×1</div>
-      <div class="row-price">¥${price.toLocaleString()}</div>
-    `;
-    wrap.prepend(row);
-  }
+/* リセット */
+function resetAll(){
+  total = 0; itemCount = 0; historyArr = []; selectedPay = null;
+  $('payGrid').querySelectorAll('.pay-btn').forEach(x=>x.classList.remove('selected'));
+  $('totalAmount').textContent = '0';
+  $('itemCount').textContent = '0 点';
+  $('payBtn').disabled = true;
+  $('historyRows').innerHTML = '<div class="receipt-empty"><svg viewBox="0 0 48 24" width="72" height="36" style="margin-bottom:8px;"><g fill="#c9bfa8"><rect x="2" y="2" width="3" height="20"/><rect x="7" y="2" width="1.6" height="20"/><rect x="11" y="2" width="3" height="20"/><rect x="16.5" y="2" width="1.6" height="20"/><rect x="20" y="2" width="3" height="20"/><rect x="25.5" y="2" width="1.6" height="20"/><rect x="29" y="2" width="3" height="20"/><rect x="34.5" y="2" width="1.6" height="20"/><rect x="38" y="2" width="3" height="20"/><rect x="43" y="2" width="3" height="20"/></g></svg><br>バーコードをかざしてください</div>';
+  ['cashlessScreen','nfcScreen','clSuccess'].forEach(id=> $(id).classList.remove('show'));
+  mode = 'scan'; isDark = false; cooldown = false;
+}
+$('clearBtn').onclick = ()=>{ ctxNow(); resetAll(); };
+$('resetBtn').onclick = ()=>{ ctxNow(); resetAll(); };
 </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
