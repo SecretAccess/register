@@ -464,17 +464,30 @@ async function startCamera(){
 }
 $('islandTrigger').addEventListener('click', startCamera);
 
-/* 明るさ検知 */
+/* ===== 明るさ検知（感度はここで調整） =====
+   DARK_RATIO    : 周囲の明るさの何割まで暗くなったら「ふさいだ」と判定するか
+                   大きくするほど敏感（0.70=軽くかざすだけ / 0.55=しっかり覆う）
+   DARK_MIN_DROP : 誤反応よけ。基準よりこれ以上暗くなったときだけ判定
+   DARK_RELEASE  : 明るさがこの割合まで戻ったら解除
+   DARK_WARMUP   : 起動直後に周囲の明るさを学習するフレーム数
+*/
+const DARK_RATIO    = 0.62;
+const DARK_MIN_DROP = 16;
+const DARK_RELEASE  = 0.85;
+const DARK_WARMUP   = 24;
+let detecting = false;
+
 function startDetection(){
+  if(detecting) return;
+  detecting = true;
   const video = $('video'), canvas = $('diffCanvas');
   const c2 = canvas.getContext('2d', { willReadFrequently:true });
   canvas.width = 160; canvas.height = 120;
-  const DARK = 58, BRIGHT = 78;
-  let brightnessSum = 0, frameCount = 0;
-  const SMOOTH = [];  // 直近4フレームの平均で判定（ちらつき防止）
-  const SMOOTH_N = 4;
+  let baseline = 0, baseN = 0, darkFrames = 0;
+  const SMOOTH = [];  // 直近3フレームの平均でちらつき防止
+  const SMOOTH_N = 3;
   (function detect(){
-    if(video.paused || video.ended){ requestAnimationFrame(detect); return; }
+    if(video.paused || video.ended || !video.videoWidth){ requestAnimationFrame(detect); return; }
     c2.drawImage(video, 0, 0, 160, 120);
     const d = c2.getImageData(0,0,160,120).data;
     let sum = 0;
@@ -483,12 +496,33 @@ function startDetection(){
     SMOOTH.push(b);
     if(SMOOTH.length > SMOOTH_N) SMOOTH.shift();
     const avg = SMOOTH.reduce((a,x)=>a+x,0) / SMOOTH.length;
-    if(!isDark && avg < DARK && SMOOTH.length >= 2 && !cooldown && started){
-      isDark = true;
-      if(mode === 'scan') onScanned();
-      else if(mode === 'cashless') onCashlessPay();
+
+    /* 周囲の明るさ（基準値）を自動で学習。明るいときだけゆっくり追従させる */
+    if(baseN < DARK_WARMUP){
+      baseline = (baseline * baseN + avg) / (baseN + 1);
+      baseN++;
+    }else if(!isDark && avg > baseline){
+      baseline = baseline * 0.97 + avg * 0.03;
     }
-    if(isDark && avg > BRIGHT) isDark = false;
+
+    if(!isDark){
+      const trig = baseline * DARK_RATIO;
+      const ready = baseN >= DARK_WARMUP && SMOOTH.length >= SMOOTH_N;
+      if(ready && !cooldown && started && avg < trig && (baseline - avg) >= DARK_MIN_DROP){
+        darkFrames++;
+        if(darkFrames >= 2){          // 2フレーム続けて暗い＝確定（誤反応よけ）
+          darkFrames = 0;
+          isDark = true;
+          if(mode === 'scan') onScanned();
+          else if(mode === 'cashless') onCashlessPay();
+        }
+      }else{
+        darkFrames = 0;
+      }
+    }else if(avg > baseline * DARK_RELEASE || avg > baseline - 8){
+      isDark = false;
+      darkFrames = 0;
+    }
     requestAnimationFrame(detect);
   })();
 }
@@ -496,6 +530,7 @@ function startDetection(){
 /* スキャン */
 function onScanned(){
   cooldown = true;
+  setTimeout(()=> cooldown = false, 1100);   // 例外が出ても必ず解除されるよう先に予約
   beepScan();
   const isl = $('island');
   isl.classList.add('active');
@@ -514,12 +549,14 @@ function onScanned(){
   setTimeout(()=> pop.className = 'price-pop', 1000);
   const f = $('flash'); f.classList.add('active');
   setTimeout(()=> f.classList.remove('active'), 140);
-  if(historyArr.length === 1) $('historyRows').innerHTML = '';
-  const row = document.createElement('div');
-  row.className = 'receipt-row';
-  row.innerHTML = `<div class="row-name">${name}</div><div class="row-dots"></div><div class="row-price">¥${price.toLocaleString()}</div>`;
-  $('historyRows').prepend(row);
-  setTimeout(()=> cooldown = false, 1100);
+  const hr = $('historyRows');
+  if(hr){
+    if(historyArr.length === 1) hr.innerHTML = '';
+    const row = document.createElement('div');
+    row.className = 'receipt-row';
+    row.innerHTML = `<div class="row-name">${name}</div><div class="row-dots"></div><div class="row-price">¥${price.toLocaleString()}</div>`;
+    hr.prepend(row);
+  }
 }
 
 /* 会計へ */
@@ -573,7 +610,7 @@ function resetAll(){
   $('totalAmount').textContent = '0';
   $('itemCount').textContent = '0 点';
   $('payBtn').disabled = true;
-  $('historyRows').innerHTML = '<div class="receipt-empty"><svg viewBox="0 0 48 24" width="72" height="36" style="margin-bottom:8px;"><g fill="#c9bfa8"><rect x="2" y="2" width="3" height="20"/><rect x="7" y="2" width="1.6" height="20"/><rect x="11" y="2" width="3" height="20"/><rect x="16.5" y="2" width="1.6" height="20"/><rect x="20" y="2" width="3" height="20"/><rect x="25.5" y="2" width="1.6" height="20"/><rect x="29" y="2" width="3" height="20"/><rect x="34.5" y="2" width="1.6" height="20"/><rect x="38" y="2" width="3" height="20"/><rect x="43" y="2" width="3" height="20"/></g></svg><br>バーコードをかざしてください</div>';
+  if($('historyRows')) $('historyRows').innerHTML = '<div class="receipt-empty"><svg viewBox="0 0 48 24" width="72" height="36" style="margin-bottom:8px;"><g fill="#c9bfa8"><rect x="2" y="2" width="3" height="20"/><rect x="7" y="2" width="1.6" height="20"/><rect x="11" y="2" width="3" height="20"/><rect x="16.5" y="2" width="1.6" height="20"/><rect x="20" y="2" width="3" height="20"/><rect x="25.5" y="2" width="1.6" height="20"/><rect x="29" y="2" width="3" height="20"/><rect x="34.5" y="2" width="1.6" height="20"/><rect x="38" y="2" width="3" height="20"/><rect x="43" y="2" width="3" height="20"/></g></svg><br>バーコードをかざしてください</div>';
   ['cashlessScreen','nfcScreen','clSuccess'].forEach(id=> $(id).classList.remove('show'));
   mode = 'scan'; isDark = false; cooldown = false;
 }
